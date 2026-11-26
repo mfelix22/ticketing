@@ -42,7 +42,7 @@ cloudflared ingress config:
 ```yaml
 ingress:
   - hostname: sdp-ticketing.hartonomotor-group.com
-    service: http://10.101.24.67:6100
+    service: http://192.168.99.67:6100
   - service: http_status:404   # catch-all
 ```
 
