@@ -52,16 +52,6 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the name of the unique identifier for the user.
-     *
-     * @return string
-     */
-    public function getAuthIdentifierName()
-    {
-        return 'username';
-    }
-
-    /**
      * Get the username used for authentication.
      *
      * @return string
