@@ -26,6 +26,8 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
 
+      REQUESTER_VERIFICATION_ENABLED: ${REQUESTER_VERIFICATION_ENABLED:-false}
+
       LOG_CHANNEL: stderr
       LOG_LEVEL: ${LOG_LEVEL:-error}
 
