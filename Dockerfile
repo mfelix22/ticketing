@@ -26,7 +26,7 @@ RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
 # The app is served at the document root (index.php/.htaccess already live at
 # the project root in this repo) for https://sdp-ticketing.hartonomotor-group.com
 RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf \
- && printf '<Directory /var/www/html>\n    Options Indexes FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-available/laravel.conf \
+ && printf '<Directory /var/www/html>\n    Options Indexes FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>\n<Directory /var/www/html/storage/app/public>\n    php_flag engine off\n    Header set X-Content-Type-Options "nosniff"\n</Directory>\n' > /etc/apache2/conf-available/laravel.conf \
  && a2enconf laravel
 
 # Install system dependencies and PHP extensions
@@ -58,6 +58,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xml \
         dom \
  && rm -rf /var/lib/apt/lists/*
+
+# Configure PHP upload limits to match Laravel validation (10MB per file, multiple attachments)
+RUN printf 'upload_max_filesize = 10M\npost_max_size = 50M\nmax_file_uploads = 20\n' > /usr/local/etc/php/conf.d/uploads.ini
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

@@ -63,6 +63,7 @@ Route::middleware(['auth'])->group(function () {
     // Ticket routes - Specific routes MUST come before resource routes
     Route::get('tickets/assigned', [TicketController::class, 'assigned'])->name('tickets.assigned');
     Route::get('tickets/department', [TicketController::class, 'departmentTickets'])->name('tickets.department');
+    Route::get('tickets/team', [TicketController::class, 'teamTickets'])->name('tickets.team');
     Route::post('tickets/{ticket}/cancel', [TicketController::class, 'cancel'])->name('tickets.cancel');
     Route::post('tickets/{ticket}/approve-cancel', [TicketController::class, 'approveCancel'])->name('tickets.approve-cancel');
     Route::post('tickets/{ticket}/cancel-by-pic', [TicketController::class, 'cancelByPic'])->name('tickets.cancel-by-pic');

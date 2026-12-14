@@ -532,6 +532,18 @@
                     </li>
                 @endif
 
+                @if (Auth::user()->role === 'manager')
+                    <!-- Team Tickets (Staff tickets from manager's department sent to any department) -->
+                    <li class="{{ request()->routeIs('tickets.team') ? 'active' : '' }}">
+                        <a href="{{ route('tickets.team') }}"
+                            class="flex items-center p-3 rounded-lg hover:bg-blue-600 hover:text-white transition-colors {{ request()->routeIs('tickets.team') ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
+                            <i
+                                class="fas fa-sitemap w-6 {{ request()->routeIs('tickets.team') ? 'text-white' : 'text-gray-600' }}"></i>
+                            <span class="ml-3">Team Tickets</span>
+                        </a>
+                    </li>
+                @endif
+
                 @if (Auth::user()->isSuperAdmin())
                     <!-- Super Admin Section -->
                     <li class="pt-4">
