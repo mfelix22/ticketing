@@ -390,7 +390,7 @@ class TicketController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
             'schedule_date' => 'nullable|date', // Schedule date for delivery planning
             'due_date' => 'nullable|date|after:now', // Optional manual due date
-            'attachments.*' => 'nullable|file|max:10240', // 10MB max file size
+            'attachments.*' => 'nullable|file|mimes:png,jpg,jpeg,pdf,xlsx,xls,doc,docx,csv|max:10240', // 10MB max file size
         ]);
 
         Log::info('Validation passed', ['validated' => $validated]);
@@ -545,7 +545,8 @@ class TicketController extends Controller
             $user->id === $ticket->gm_approval_user_id ||
             ($user->is_pic && $user->department_id && $user->department_id === $ticket->department_id) ||
             in_array($user->status, ['Approver', 'Both']) ||
-            ($user->department_id && $user->department_id === $ticket->department_id);
+            ($user->department_id && $user->department_id === $ticket->department_id) ||
+            ($user->isManager() && $user->department_id && $ticket->requester && $user->department_id === $ticket->requester->department_id);
 
         if (!$canView) {
             return redirect()->route('tickets.index')
@@ -654,7 +655,7 @@ class TicketController extends Controller
             'detail_request' => 'nullable|array',
             'assigned_to' => 'nullable|exists:users,id',
             'schedule_date' => 'nullable|date',
-            'attachments.*' => 'nullable|file|max:10240',
+            'attachments.*' => 'nullable|file|mimes:png,jpg,jpeg,pdf,xlsx,xls,doc,docx,csv|max:10240',
         ]);
 
         DB::beginTransaction();
@@ -1668,6 +1669,96 @@ class TicketController extends Controller
         }
 
         return view('tickets.department', compact('tickets', 'statuses'));
+    }
+
+    /**
+     * Show tickets created by staff members in the manager's department,
+     * across all target departments, grouped by target department.
+     * Accessible ONLY by users with role = 'manager'.
+     */
+    public function teamTickets(Request $request)
+    {
+        $user = Auth::user();
+
+        if ($user->role !== 'manager') {
+            return redirect()->route('tickets.index')
+                ->with('error', 'Only department managers can view team tickets.');
+        }
+
+        if (!$user->department_id) {
+            return redirect()->route('tickets.index')
+                ->with('error', 'You are not assigned to a department.');
+        }
+
+        $query = Ticket::with(['status', 'priority', 'department', 'requester', 'requestType'])
+            ->withCount('attachments')
+            ->where('requester_id', '!=', $user->id)
+            ->whereHas('requester', function ($q) use ($user) {
+                $q->where('department_id', $user->department_id);
+            });
+
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('request_number', 'like', "%{$search}%")
+                    ->orWhereHas('requester', function ($rq) use ($search) {
+                        $rq->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('department', function ($dq) use ($search) {
+                        $dq->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // Staff (requester) filter
+        if ($request->filled('requester_id')) {
+            $query->where('requester_id', $request->requester_id);
+        }
+
+        // Target department filter
+        if ($request->filled('department_id')) {
+            $query->where('department_id', $request->department_id);
+        }
+
+        // Status filter
+        if ($request->filled('status')) {
+            $query->whereHas('status', function ($q) use ($request) {
+                $q->where('name', $request->status);
+            });
+        }
+
+        $tickets = $query->latest()->get();
+
+        // Group tickets by target department name (sorted alphabetically)
+        $groupedTickets = $tickets
+            ->groupBy(fn ($ticket) => $ticket->department->name ?? 'No Department')
+            ->sortKeys();
+
+        $totalTickets = $tickets->count();
+
+        // Handle AJAX requests
+        if ($request->ajax() || $request->input('ajax') === '1') {
+            $html = view('tickets.partials.team-tickets-grouped', compact('groupedTickets', 'totalTickets'))->render();
+            return response()->json(['html' => $html, 'total' => $totalTickets]);
+        }
+
+        $staffMembers = \App\Models\User::where('department_id', $user->department_id)
+            ->where('id', '!=', $user->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $departments = Department::orderBy('name')->get(['id', 'name']);
+        $statuses = RequestStatus::all();
+
+        return view('tickets.team', compact(
+            'groupedTickets',
+            'totalTickets',
+            'staffMembers',
+            'departments',
+            'statuses'
+        ));
     }
 
     /**

@@ -250,10 +250,10 @@
                             </div>
                             <span>Attachments</span>
                         </label>
-                        <div
+                        <div id="attachment-dropzone"
                             class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
                             <input type="file" class="hidden @error('attachments.*') border-red-500 @enderror"
-                                id="attachments" name="attachments[]" multiple accept=".png,.jpg,.jpeg,.pdf">
+                                id="attachments" name="attachments[]" multiple accept=".png,.jpg,.jpeg,.pdf,.xlsx,.xls,.doc,.docx,.csv">
                             <label for="attachments" class="cursor-pointer">
                                 <div
                                     class="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
@@ -264,7 +264,7 @@
                                     drag
                                     and drop
                                 </p>
-                                <p class="text-xs text-gray-500">PNG, JPG, PDF up to 10MB each</p>
+                                <p class="text-xs text-gray-500">PNG, JPG, PDF, Excel, Word up to 10MB each</p>
                             </label>
                             <div id="file-list" class="mt-4 space-y-2 hidden"></div>
                         </div>
@@ -491,32 +491,51 @@
         }
     });
 
-    // Enhanced file input with preview
-    document.getElementById('attachments').addEventListener('change', function(e) {
-        const files = e.target.files;
+    // Enhanced multi-file attachment accumulator (supports adding files across multiple clicks, drag & drop, and removing individual files)
+    (function() {
+        const attachmentInput = document.getElementById('attachments');
         const fileList = document.getElementById('file-list');
+        const dropzone = document.getElementById('attachment-dropzone');
+        let selectedFiles = [];
 
-        if (files.length > 0) {
+        function syncInputFiles() {
+            const dt = new DataTransfer();
+            selectedFiles.forEach(file => dt.items.add(file));
+            attachmentInput.files = dt.files;
+        }
+
+        function renderFileList() {
+            if (selectedFiles.length === 0) {
+                fileList.innerHTML = '';
+                fileList.classList.add('hidden');
+                return;
+            }
+
             fileList.classList.remove('hidden');
             fileList.innerHTML = '';
 
-            Array.from(files).forEach((file, index) => {
+            const summary = document.createElement('div');
+            summary.className = 'text-xs text-gray-600 text-left font-medium mb-1';
+            summary.textContent = `${selectedFiles.length} ${selectedFiles.length === 1 ? 'file' : 'files'} selected — click upload or drag & drop to add more`;
+            fileList.appendChild(summary);
+
+            selectedFiles.forEach((file, index) => {
                 const fileItem = document.createElement('div');
                 fileItem.className =
                     'flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3';
 
                 const fileInfo = document.createElement('div');
-                fileInfo.className = 'flex items-center';
+                fileInfo.className = 'flex items-center min-w-0';
 
                 const fileIcon = document.createElement('i');
-                fileIcon.className = getFileIcon(file.name) + ' text-blue-600 mr-3';
+                fileIcon.className = getFileIcon(file.name) + ' text-blue-600 mr-3 flex-shrink-0';
 
                 const fileName = document.createElement('span');
-                fileName.className = 'text-sm font-medium text-gray-700';
+                fileName.className = 'text-sm font-medium text-gray-700 truncate';
                 fileName.textContent = file.name;
 
                 const fileSize = document.createElement('span');
-                fileSize.className = 'text-xs text-gray-500 ml-2';
+                fileSize.className = 'text-xs text-gray-500 ml-2 flex-shrink-0';
                 fileSize.textContent = `(${formatFileSize(file.size)})`;
 
                 fileInfo.appendChild(fileIcon);
@@ -525,18 +544,76 @@
 
                 const removeBtn = document.createElement('button');
                 removeBtn.type = 'button';
-                removeBtn.className = 'text-red-500 hover:text-red-700 transition-colors';
+                removeBtn.className = 'text-red-500 hover:text-red-700 transition-colors ml-3 flex-shrink-0';
+                removeBtn.title = 'Remove file';
                 removeBtn.innerHTML = '<i class="fas fa-times"></i>';
-                removeBtn.onclick = () => removeFile(index);
+                removeBtn.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    removeFile(index);
+                });
 
                 fileItem.appendChild(fileInfo);
                 fileItem.appendChild(removeBtn);
                 fileList.appendChild(fileItem);
             });
-        } else {
-            fileList.classList.add('hidden');
         }
-    });
+
+        function addFiles(newFiles) {
+            Array.from(newFiles).forEach(file => {
+                const alreadyAdded = selectedFiles.some(
+                    f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+                );
+                if (!alreadyAdded) {
+                    selectedFiles.push(file);
+                }
+            });
+            syncInputFiles();
+            renderFileList();
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            syncInputFiles();
+            renderFileList();
+        }
+
+        window.removeFile = removeFile;
+
+        if (attachmentInput) {
+            attachmentInput.addEventListener('change', function(e) {
+                if (e.target.files && e.target.files.length > 0) {
+                    addFiles(e.target.files);
+                } else {
+                    syncInputFiles();
+                }
+            });
+        }
+
+        if (dropzone) {
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropzone.addEventListener(evtName, function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('border-blue-500', 'bg-blue-50');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropzone.addEventListener(evtName, function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('border-blue-500', 'bg-blue-50');
+                });
+            });
+
+            dropzone.addEventListener('drop', function(e) {
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    addFiles(e.dataTransfer.files);
+                }
+            });
+        }
+    })();
 
     function getFileIcon(filename) {
         const ext = filename.split('.').pop().toLowerCase();
@@ -558,12 +635,6 @@
         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-
-    function removeFile(index) {
-        // Reset the file input (simple approach)
-        document.getElementById('attachments').value = '';
-        document.getElementById('file-list').classList.add('hidden');
     }
 
     // Initialize Select2 safely if jQuery is present
