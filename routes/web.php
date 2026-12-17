@@ -121,6 +121,23 @@ Route::middleware(['auth'])->group(function () {
         
         // Customer Management (Super Admin only)
         Route::resource('customers', \App\Http\Controllers\Admin\CustomerController::class);
+
+        // Database & Attachments Backup (Super Admin only - Create, Download, Delete only)
+        Route::get('backups', [\App\Http\Controllers\Admin\BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups/database', [\App\Http\Controllers\Admin\BackupController::class, 'createDatabase'])->name('backups.database.create');
+        Route::post('backups/attachments/init', [\App\Http\Controllers\Admin\BackupController::class, 'initAttachments'])->name('backups.attachments.init');
+        Route::post('backups/attachments/part', [\App\Http\Controllers\Admin\BackupController::class, 'processAttachmentsPart'])->name('backups.attachments.part');
+        Route::post('backups/attachments/finalize', [\App\Http\Controllers\Admin\BackupController::class, 'finalizeAttachments'])->name('backups.attachments.finalize');
+        Route::post('backups/attachments/cancel', [\App\Http\Controllers\Admin\BackupController::class, 'cancelAttachments'])->name('backups.attachments.cancel');
+        Route::get('backups/{type}/{filename}/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])
+            ->where(['type' => 'db|attachments', 'filename' => '[A-Za-z0-9._-]+'])
+            ->name('backups.download');
+        Route::delete('backups/{type}/{filename}', [\App\Http\Controllers\Admin\BackupController::class, 'destroy'])
+            ->where(['type' => 'db|attachments', 'filename' => '[A-Za-z0-9._-]+'])
+            ->name('backups.destroy');
+        Route::delete('backups/attachments-batch/{scope}/{batchId}', [\App\Http\Controllers\Admin\BackupController::class, 'destroyBatch'])
+            ->where(['scope' => 'all|attachments|receipts', 'batchId' => '[0-9_-]+'])
+            ->name('backups.attachments.destroy-batch');
     });
 
     // Super Admin routes - System Management
