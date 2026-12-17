@@ -611,6 +611,16 @@
                             <span class="ml-3 whitespace-nowrap">Ticket Templates</span>
                         </a>
                     </li>
+
+                    <!-- Database & Attachments Backup -->
+                    <li class="{{ request()->routeIs('admin.backups.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.backups.index') }}"
+                            class="flex items-center p-3 rounded-lg hover:bg-blue-600 hover:text-white transition-colors {{ request()->routeIs('admin.backups.*') ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
+                            <i
+                                class="fas fa-database w-6 flex-shrink-0 {{ request()->routeIs('admin.backups.*') ? 'text-white' : 'text-gray-600' }}"></i>
+                            <span class="ml-3 whitespace-nowrap">Database Backup</span>
+                        </a>
+                    </li>
                 @elseif (Auth::user()->canManageCustomers())
                     <!-- Customer Management (Billing Collection Department or Operations Manager) -->
                     <li class="{{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">
