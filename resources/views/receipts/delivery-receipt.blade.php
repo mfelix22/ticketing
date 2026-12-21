@@ -297,10 +297,19 @@
         </div>
 
         <!-- Package Description Section (Invoice No) -->
+        @php
+            $detail = is_array($ticket->detail_request) ? $ticket->detail_request : [];
+            $packageDesc = ($detail['package_description'] ?? null)
+                ?: (($detail['additional_notes'] ?? null)
+                    ?: ($ticket->title ?: '-'));
+            if (is_array($packageDesc)) {
+                $packageDesc = implode(', ', $packageDesc);
+            }
+        @endphp
         <div class="lampiran-section">
             <div class="lampiran-title">Deskripsi Paket / Invoice No</div>
             <div class="info-box">
-                <div>{{ $ticket->detail_request['package_description'] }}</div>
+                <div>{{ $packageDesc }}</div>
             </div>
         </div>
 
