@@ -58,8 +58,22 @@ $login = function () {
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (\App\Support\CutoverControl::isBlockingNonAdminLogin())
+        <div class="mb-5 p-3.5 rounded-lg border text-xs"
+             style="background-color: #fffbeb; border-color: #fcd34d; color: #92400e;">
+            <div class="font-bold uppercase tracking-wide mb-1">
+                <i class="fas fa-shield-alt mr-1"></i>
+                {{ \App\Support\CutoverControl::isRedirectEnabled() ? 'Auto-Redirect Aktif — Super Admin Login' : 'Maintenance Mode Aktif — Super Admin Login' }}
+            </div>
+            <div>Hanya akun <strong>Super Admin</strong> yang dapat masuk melalui halaman ini.</div>
+        </div>
+    @endif
+
     <form wire:submit.prevent="login" method="POST" action="{{ route('login') }}" class="space-y-6">
         @csrf
+        @if (\App\Support\CutoverControl::isBlockingNonAdminLogin())
+            <input type="hidden" name="admin_bypass" value="1">
+        @endif
         <!-- Username -->
         <div class="input-group">
             <label for="username" class="block text-sm font-medium text-gray-700 mb-2">

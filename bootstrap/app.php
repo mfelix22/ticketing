@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \Illuminate\Session\Middleware\StartSession::class,
+            \App\Http\Middleware\EnforceCutoverControls::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

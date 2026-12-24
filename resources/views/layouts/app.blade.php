@@ -621,6 +621,20 @@
                             <span class="ml-3 whitespace-nowrap">Database Backup</span>
                         </a>
                     </li>
+
+                    <!-- Migration / Cutover Control -->
+                    <li class="{{ request()->routeIs('admin.cutover.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.cutover.index') }}"
+                            class="flex items-center p-3 rounded-lg hover:bg-blue-600 hover:text-white transition-colors {{ request()->routeIs('admin.cutover.*') ? 'bg-blue-600 text-white' : 'text-gray-700' }}">
+                            <i
+                                class="fas fa-exchange-alt w-6 flex-shrink-0 {{ request()->routeIs('admin.cutover.*') ? 'text-white' : 'text-gray-600' }}"></i>
+                            <span class="ml-3 whitespace-nowrap">Migration / Cutover</span>
+                            @if (\App\Support\CutoverControl::hasAnyActive())
+                                <span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full"
+                                    style="background-color: #dc2626; color: #ffffff;">ON</span>
+                            @endif
+                        </a>
+                    </li>
                 @elseif (Auth::user()->canManageCustomers())
                     <!-- Customer Management (Billing Collection Department or Operations Manager) -->
                     <li class="{{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">
@@ -649,6 +663,27 @@
 
         <!-- Main Content -->
         <main class="w-full pb-6">
+            @if (Auth::check() && Auth::user()->isSuperAdmin() && \App\Support\CutoverControl::hasAnyActive())
+                <div class="mx-6 mt-4 mb-2 px-4 py-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs font-semibold"
+                    style="background-color: #fffbeb; border-color: #f59e0b; color: #92400e;">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <i class="fas fa-exclamation-triangle" style="color: #d97706;"></i>
+                        <span>CUTOVER CONTROL AKTIF:</span>
+                        @if (\App\Support\CutoverControl::isMaintenanceMode())
+                            <span class="px-2 py-0.5 rounded-full" style="background-color: #fef3c7; border: 1px solid #f59e0b;">MAINTENANCE MODE</span>
+                        @endif
+                        @if (\App\Support\CutoverControl::isSyncFrozen())
+                            <span class="px-2 py-0.5 rounded-full" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171;">JOBS FROZEN</span>
+                        @endif
+                        @if (\App\Support\CutoverControl::isRedirectEnabled())
+                            <span class="px-2 py-0.5 rounded-full" style="background-color: #dbeafe; color: #1e40af; border: 1px solid #60a5fa;">AUTO-REDIRECT</span>
+                        @endif
+                    </div>
+                    <a href="{{ route('admin.cutover.index') }}" class="underline font-bold" style="color: #b45309;">
+                        Kelola Cutover &rarr;
+                    </a>
+                </div>
+            @endif
             @yield('content')
             {{ $slot ?? '' }}
         </main>
