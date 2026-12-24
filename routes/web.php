@@ -138,6 +138,12 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('backups/attachments-batch/{scope}/{batchId}', [\App\Http\Controllers\Admin\BackupController::class, 'destroyBatch'])
             ->where(['scope' => 'all|attachments|receipts', 'batchId' => '[0-9_-]+'])
             ->name('backups.attachments.destroy-batch');
+
+        // Migration / Cutover Controls (Super Admin only)
+        Route::get('cutover', [\App\Http\Controllers\Admin\CutoverController::class, 'index'])->name('cutover.index');
+        Route::post('cutover/toggle', [\App\Http\Controllers\Admin\CutoverController::class, 'toggle'])->name('cutover.toggle');
+        Route::post('cutover/settings', [\App\Http\Controllers\Admin\CutoverController::class, 'updateSettings'])->name('cutover.settings');
+        Route::get('cutover/status', [\App\Http\Controllers\Admin\CutoverController::class, 'status'])->name('cutover.status');
     });
 
     // Super Admin routes - System Management

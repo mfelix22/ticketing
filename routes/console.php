@@ -8,5 +8,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Schedule overdue ticket checks every hour
-Schedule::command('tickets:check-overdue')->hourly();
+// Schedule overdue ticket checks every hour (paused when Cutover Background Job Freeze is ON)
+Schedule::command('tickets:check-overdue')
+    ->hourly()
+    ->when(fn () => !\App\Support\CutoverControl::isSyncFrozen());

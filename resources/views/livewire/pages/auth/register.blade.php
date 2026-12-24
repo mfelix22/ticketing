@@ -26,6 +26,10 @@ rules([
 ]);
 
 $register = function () {
+    if (\App\Support\CutoverControl::isBlockingNonAdminLogin()) {
+        abort(503, \App\Support\CutoverControl::maintenanceMessage());
+    }
+
     $validated = $this->validate();
 
     $validated['password'] = Hash::make($validated['password']);

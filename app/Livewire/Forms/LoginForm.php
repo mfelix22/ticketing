@@ -60,6 +60,14 @@ class LoginForm extends Form
 
         Log::info('Password check passed for user: ' . $user->username);
 
+        if (\App\Support\CutoverControl::isBlockingNonAdminLogin() && !$user->isSuperAdmin()) {
+            throw ValidationException::withMessages([
+                'form.username' => \App\Support\CutoverControl::isRedirectEnabled()
+                    ? 'Aplikasi telah dipindahkan ke HARENT Portal. Hanya Super Admin yang dapat login saat ini.'
+                    : \App\Support\CutoverControl::maintenanceMessage(),
+            ]);
+        }
+
         // Log the user in
         Auth::login($user, $this->remember);
 

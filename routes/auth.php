@@ -48,6 +48,16 @@ Route::middleware('guest')->group(function () {
             ])->onlyInput('username');
         }
 
+        if (\App\Support\CutoverControl::isBlockingNonAdminLogin() && !$user->isSuperAdmin()) {
+            $cutoverMsg = \App\Support\CutoverControl::isRedirectEnabled()
+                ? 'Aplikasi telah dipindahkan ke HARENT Portal. Hanya Super Admin yang dapat login saat ini.'
+                : \App\Support\CutoverControl::maintenanceMessage();
+            return back()->withErrors([
+                'form.username' => $cutoverMsg,
+                'username' => $cutoverMsg,
+            ])->onlyInput('username');
+        }
+
         // Successful login
         RateLimiter::clear($throttleKey);
         Auth::login($user, (bool) $request->boolean('remember'));
